@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Safe Programming — SDLC & Environments</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #0f1628;
+    --card: #131b30;
+    --accent: #00f5d4;
+    --accent2: #f72585;
+    --accent3: #ffd60a;
+    --accent4: #7209b7;
+    --text: #e8eaf6;
+    --muted: #6c7a9c;
+    --border: rgba(0,245,212,0.15);
+    --glow: 0 0 30px rgba(0,245,212,0.3);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Syne',sans-serif;
+    overflow-x:hidden;
+    cursor:none;
+  }
+  #cursor{position:fixed;width:12px;height:12px;background:var(--accent);border-radius:50%;pointer-events:none;z-index:9999;transition:transform 0.1s;mix-blend-mode:screen;}
+  #cursor-ring{position:fixed;width:36px;height:36px;border:1.5px solid var(--accent);border-radius:50%;pointer-events:none;z-index:9998;transition:all 0.15s ease;opacity:0.5;}
+
+  nav{
+    position:fixed;top:0;left:0;right:0;z-index:100;
+    padding:16px 40px;
+    display:flex;align-items:center;justify-content:space-between;
+    background:rgba(10,14,26,0.9);backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--border);
+  }
+  .nav-logo{font-family:'Space Mono',monospace;font-size:13px;color:var(--accent);letter-spacing:2px;}
+  .nav-pills{display:flex;gap:6px;flex-wrap:wrap;}
+  .nav-pill{
+    font-family:'Space Mono',monospace;font-size:10px;padding:6px 14px;
+    border:1px solid var(--border);border-radius:20px;
+    color:var(--muted);cursor:pointer;transition:all 0.2s;background:transparent;
+    text-transform:uppercase;letter-spacing:1px;
+  }
+  .nav-pill:hover,.nav-pill.active{border-color:var(--accent);color:var(--accent);background:rgba(0,245,212,0.08);}
+
+  .hero{
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    position:relative;overflow:hidden;padding:100px 40px 60px;text-align:center;
+  }
+  .hero-grid{
+    position:absolute;inset:0;
+    background-image:linear-gradient(rgba(0,245,212,0.04) 1px, transparent 1px),
+                     linear-gradient(90deg, rgba(0,245,212,0.04) 1px, transparent 1px);
+    background-size:60px 60px;
+    animation:gridMove 20s linear infinite;
+  }
+  @keyframes gridMove{0%{transform:translateY(0)}100%{transform:translateY(60px)}}
+  .hero-orb{position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none;}
+  .orb1{width:500px;height:500px;background:rgba(114,9,183,0.25);top:-100px;left:-100px;animation:floatAnim 8s ease-in-out infinite;}
+  .orb2{width:400px;height:400px;background:rgba(247,37,133,0.15);bottom:-50px;right:-50px;animation:floatAnim 10s ease-in-out infinite reverse;}
+  .orb3{width:300px;height:300px;background:rgba(0,245,212,0.1);top:50%;left:50%;transform:translate(-50%,-50%);animation:pulseAnim 4s ease-in-out infinite;}
+  @keyframes floatAnim{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-30px)}}
+  @keyframes pulseAnim{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:0.5}50%{transform:translate(-50%,-50%) scale(1.3);opacity:1}}
+
+  .badge{
+    display:inline-block;font-family:'Space Mono',monospace;font-size:11px;
+    padding:6px 16px;border:1px solid var(--accent);border-radius:20px;
+    color:var(--accent);letter-spacing:2px;margin-bottom:24px;
+    animation:fadeUp 0.8s ease both;
+  }
+  .hero h1{font-size:clamp(48px,8vw,100px);font-weight:800;line-height:0.95;margin-bottom:16px;position:relative;animation:fadeUp 0.8s 0.2s ease both;}
+  .hero h1 span{display:block;-webkit-text-stroke:1px var(--accent);color:transparent;}
+  .hero h1 em{display:block;color:var(--accent);font-style:normal;text-shadow:0 0 40px rgba(0,245,212,0.5);}
+  .hero-sub{font-size:16px;color:var(--muted);max-width:500px;line-height:1.7;animation:fadeUp 0.8s 0.4s ease both;margin-bottom:40px;}
+  .hero-cta{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;animation:fadeUp 0.8s 0.6s ease both;}
+  .btn{padding:14px 32px;border-radius:4px;font-family:'Space Mono',monospace;font-size:12px;letter-spacing:2px;cursor:pointer;transition:all 0.3s;text-transform:uppercase;border:none;}
+  .btn-primary{background:var(--accent);color:#0a0e1a;font-weight:700;}
+  .btn-primary:hover{box-shadow:var(--glow);transform:translateY(-2px);}
+  .btn-secondary{background:transparent;color:var(--accent);border:1px solid var(--accent);}
+  .btn-secondary:hover{background:rgba(0,245,212,0.1);}
+
+  .scroll-indicator{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);animation:fadeUp 1s 1s ease both;}
+  .scroll-line{width:1px;height:50px;background:linear-gradient(var(--accent),transparent);animation:scrollAnim 2s ease-in-out infinite;}
+  @keyframes scrollAnim{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+
+  section{padding:80px 40px;max-width:1200px;margin:0 auto;}
+  .section-tag{font-family:'Space Mono',monospace;font-size:11px;color:var(--accent);letter-spacing:3px;text-transform:uppercase;margin-bottom:12px;}
+  .section-title{font-size:clamp(32px,5vw,56px);font-weight:800;line-height:1.1;margin-bottom:16px;}
+  .section-desc{color:var(--muted);font-size:16px;line-height:1.7;max-width:600px;margin-bottom:48px;}
+
+  .sdlc-container{position:relative;display:flex;align-items:center;justify-content:center;min-height:500px;margin-bottom:60px;gap:40px;}
+  .sdlc-wheel{position:relative;width:420px;height:420px;flex-shrink:0;}
+  .sdlc-center{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:120px;height:120px;border-radius:50%;
+    background:var(--card);border:2px solid var(--accent);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-family:'Space Mono',monospace;font-size:10px;color:var(--accent);
+    text-align:center;z-index:10;cursor:pointer;box-shadow:var(--glow);transition:all 0.3s;
+  }
+  .sdlc-center:hover{transform:translate(-50%,-50%) scale(1.1);}
+  .sdlc-center .big{font-size:28px;margin-bottom:4px;}
+  .sdlc-phase{
+    position:absolute;width:80px;height:80px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;flex-direction:column;
+    cursor:pointer;transition:all 0.3s;border:2px solid transparent;font-size:22px;font-family:'Space Mono',monospace;
+  }
+  .sdlc-phase:hover,.sdlc-phase.active{transform:scale(1.2);box-shadow:0 0 20px currentColor;}
+  .sdlc-phase span{font-size:9px;color:var(--text);margin-top:4px;text-align:center;}
+  .sdlc-info{
+    flex:1;padding:32px;background:var(--card);border:1px solid var(--border);
+    border-radius:8px;min-height:300px;position:relative;overflow:hidden;transition:border-color 0.3s;
+  }
+  .sdlc-info::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent4));}
+  .sdlc-info h3{font-size:22px;font-weight:700;margin-bottom:12px;}
+  .sdlc-info p{color:var(--muted);line-height:1.7;margin-bottom:16px;font-size:14px;}
+  .sdlc-info ul{list-style:none;}
+  .sdlc-info ul li{padding:6px 0;font-size:13px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,0.05);}
+  .sdlc-info ul li::before{content:'▸';color:var(--accent);}
+
+  .env-pipeline{display:flex;align-items:stretch;gap:0;margin:40px 0;overflow-x:auto;padding-bottom:16px;}
+  .env-stage{
+    flex:1;min-width:160px;padding:28px 20px;position:relative;
+    background:var(--card);cursor:pointer;transition:all 0.3s;
+    clip-path:polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%, 20px 50%);
+    margin-left:-18px;
+  }
+  .env-stage:first-child{clip-path:polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%);margin-left:0;}
+  .env-stage:last-child{clip-path:polygon(0 0, 100% 0, 100% 100%, 0 100%, 20px 50%);}
+  .env-stage:hover,.env-stage.active{z-index:5;}
+  .env-stage .env-icon{font-size:32px;margin-bottom:10px;}
+  .env-stage .env-name{font-size:13px;font-weight:700;margin-bottom:4px;}
+  .env-stage .env-tag{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+  .env-detail{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:32px;margin-top:20px;display:none;animation:fadeUp 0.4s ease;}
+  .env-detail.show{display:block;}
+  .env-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;margin-top:20px;}
+  .env-detail-item{padding:16px;background:rgba(255,255,255,0.03);border-radius:6px;border:1px solid rgba(255,255,255,0.06);}
+  .env-detail-item h4{font-size:12px;font-weight:700;margin-bottom:8px;font-family:'Space Mono',monospace;}
+  .env-detail-item p{font-size:12px;color:var(--muted);line-height:1.6;}
+
+  .testing-tabs{display:flex;gap:8px;margin-bottom:32px;flex-wrap:wrap;}
+  .test-tab{padding:10px 20px;border-radius:4px;font-family:'Space Mono',monospace;font-size:11px;border:1px solid var(--border);cursor:pointer;transition:all 0.2s;text-transform:uppercase;letter-spacing:1px;color:var(--muted);background:transparent;}
+  .test-tab.active,.test-tab:hover{background:var(--accent);color:#0a0e1a;border-color:var(--accent);}
+  .test-content{display:none;animation:fadeUp 0.3s ease;}
+  .test-content.active{display:block;}
+  .test-visual{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start;}
+  .box-diagram{padding:32px;border-radius:8px;border:2px solid;display:flex;flex-direction:column;align-items:center;gap:16px;position:relative;overflow:hidden;}
+  .box-diagram.black{border-color:#333;background:#050508;color:#fff;}
+  .box-diagram.white{border-color:var(--accent);background:rgba(0,245,212,0.05);color:var(--accent);}
+  .box-diagram.gray{border-color:#888;background:rgba(128,128,128,0.1);color:#aaa;}
+  .box-window{width:100%;background:rgba(0,0,0,0.4);border-radius:4px;padding:12px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.8;}
+  .code-line{padding:2px 0;}
+  .code-line.visible{color:#00f5d4;}
+  .code-line.hidden{color:rgba(255,255,255,0.2);filter:blur(2px);}
+  .code-line.err-line{color:var(--accent2);}
+
+  .quiz-container{max-width:700px;margin:0 auto;}
+  .quiz-progress{display:flex;gap:6px;margin-bottom:32px;}
+  .quiz-dot{height:4px;flex:1;background:var(--border);border-radius:2px;transition:all 0.3s;}
+  .quiz-dot.done{background:var(--accent);}
+  .quiz-dot.current{background:var(--accent3);}
+  .quiz-q{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:32px;margin-bottom:16px;}
+  .quiz-q h3{font-size:18px;font-weight:700;margin-bottom:8px;line-height:1.5;}
+  .quiz-q .hint{font-size:12px;color:var(--muted);font-family:'Space Mono',monospace;margin-bottom:24px;}
+  .quiz-options{display:grid;gap:10px;}
+  .quiz-opt{padding:14px 20px;border-radius:6px;border:1px solid var(--border);cursor:pointer;transition:all 0.2s;font-size:14px;text-align:left;background:transparent;color:var(--text);display:flex;align-items:center;gap:12px;}
+  .quiz-opt:hover:not(.disabled){border-color:var(--accent);background:rgba(0,245,212,0.05);}
+  .quiz-opt.correct{border-color:#00f5d4;background:rgba(0,245,212,0.15);color:#00f5d4;}
+  .quiz-opt.wrong{border-color:var(--accent2);background:rgba(247,37,133,0.15);color:var(--accent2);}
+  .quiz-opt.disabled{cursor:default;}
+  .quiz-opt-letter{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:11px;flex-shrink:0;}
+  .quiz-feedback{padding:16px 20px;border-radius:6px;font-size:13px;line-height:1.6;display:none;margin-top:8px;}
+  .quiz-feedback.show{display:block;}
+  .quiz-feedback.good{background:rgba(0,245,212,0.1);border:1px solid rgba(0,245,212,0.3);color:#00f5d4;}
+  .quiz-feedback.bad{background:rgba(247,37,133,0.1);border:1px solid rgba(247,37,133,0.3);color:var(--accent2);}
+  .quiz-nav{display:flex;justify-content:flex-end;margin-top:16px;}
+  .quiz-score{text-align:center;padding:60px 32px;background:var(--card);border:1px solid var(--border);border-radius:8px;display:none;}
+  .quiz-score.show{display:block;}
+  .score-num{font-size:72px;font-weight:800;color:var(--accent);font-family:'Space Mono',monospace;}
+
+  .game-container{background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+  .game-header{padding:16px 24px;background:rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);font-family:'Space Mono',monospace;font-size:12px;}
+  .game-score-badge{display:flex;gap:16px;}
+  .score-item{display:flex;align-items:center;gap:6px;}
+  .score-item .s-label{color:var(--muted);font-size:10px;}
+  .score-item .s-val{color:var(--accent);font-weight:700;}
+  .code-editor{padding:24px;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.8;background:#070b14;position:relative;min-height:300px;}
+  .code-line-num{color:var(--muted);margin-right:20px;user-select:none;font-size:11px;}
+  .code-row{display:flex;align-items:flex-start;padding:3px 8px;border-radius:3px;cursor:pointer;transition:background 0.2s;}
+  .code-row:hover{background:rgba(255,255,255,0.04);}
+  .code-row.bug-line{animation:bugPulse 2s ease-in-out infinite;}
+  .code-row.found{background:rgba(247,37,133,0.15)!important;animation:none;border-left:3px solid var(--accent2);}
+  .code-row.false-alarm{background:rgba(255,214,10,0.1);animation:none;}
+  @keyframes bugPulse{0%,100%{background:transparent}50%{background:rgba(247,37,133,0.06)}}
+  .kw{color:#c792ea;} .fn{color:#82aaff;} .str{color:#c3e88d;} .num{color:#f78c6c;} .cm{color:#546e7a;} .op{color:var(--accent);} .errspan{color:var(--accent2);text-decoration:underline wavy var(--accent2);}
+  .game-controls{padding:16px 24px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+  .game-msg{font-family:'Space Mono',monospace;font-size:12px;color:var(--muted);}
+  .game-msg.success{color:var(--accent);}
+  .game-msg.error{color:var(--accent2);}
+
+  .compare-table{width:100%;border-collapse:collapse;margin-top:32px;}
+  .compare-table th{text-align:left;padding:14px 20px;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--accent);border-bottom:1px solid var(--border);text-transform:uppercase;}
+  .compare-table td{padding:14px 20px;font-size:13px;border-bottom:1px solid rgba(255,255,255,0.04);color:var(--text);}
+  .compare-table tr:hover td{background:rgba(0,245,212,0.03);}
+  .pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10px;font-family:'Space Mono',monospace;}
+  .pill.green{background:rgba(0,245,212,0.15);color:var(--accent);}
+  .pill.red{background:rgba(247,37,133,0.15);color:var(--accent2);}
+  .pill.yellow{background:rgba(255,214,10,0.15);color:var(--accent3);}
+
+  .drag-container{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;}
+  .drag-source,.drag-target{flex:1;min-width:220px;}
+  .drag-source h4,.drag-target h4{font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:12px;letter-spacing:1px;}
+  .drag-item{padding:12px 16px;background:var(--card);border:1px solid var(--border);border-radius:6px;margin-bottom:8px;cursor:grab;transition:all 0.2s;font-size:13px;display:flex;align-items:center;gap:10px;user-select:none;}
+  .drag-item:hover{border-color:var(--accent);background:rgba(0,245,212,0.05);}
+  .drag-item.dragging{opacity:0.4;cursor:grabbing;}
+  .drag-slot{padding:12px 16px;border:1px dashed var(--border);border-radius:6px;margin-bottom:8px;min-height:46px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:10px;transition:all 0.2s;}
+  .drag-slot.over{border-color:var(--accent);background:rgba(0,245,212,0.05);}
+  .drag-slot.correct{border-color:#00f5d4;border-style:solid;background:rgba(0,245,212,0.1);}
+  .drag-slot.wrong{border-color:var(--accent2);border-style:solid;background:rgba(247,37,133,0.1);}
+
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:20px;margin:32px 0;}
+  .stat-card{padding:24px;background:var(--card);border:1px solid var(--border);border-radius:8px;text-align:center;}
+  .stat-num{font-size:48px;font-weight:800;font-family:'Space Mono',monospace;color:var(--accent);}
+  .stat-label{font-size:12px;color:var(--muted);margin-top:6px;text-transform:uppercase;letter-spacing:1px;}
+
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:24px;transition:all 0.3s;cursor:pointer;position:relative;overflow:hidden;}
+  .card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent4));transform:scaleX(0);transform-origin:left;transition:transform 0.3s;}
+  .card:hover::before{transform:scaleX(1);}
+  .card:hover{border-color:rgba(0,245,212,0.3);transform:translateY(-4px);box-shadow:0 20px 40px rgba(0,0,0,0.4);}
+  .card-icon{font-size:32px;margin-bottom:12px;}
+  .card-title{font-size:16px;font-weight:700;margin-bottom:6px;}
+  .card-desc{font-size:13px;color:var(--muted);line-height:1.6;}
+
+  footer{text-align:center;padding:40px;border-top:1px solid var(--border);font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);}
+  footer span{color:var(--accent);}
+
+  ::-webkit-scrollbar{width:6px;height:6px;}
+  ::-webkit-scrollbar-track{background:var(--bg);}
+  ::-webkit-scrollbar-thumb{background:var(--accent4);border-radius:3px;}
+
+  @media(max-width:768px){
+    nav{padding:12px 20px;}
+    .nav-pills{display:none;}
+    section{padding:60px 20px;}
+    .sdlc-container{flex-direction:column;}
+    .sdlc-wheel{width:320px;height:320px;}
+    .test-visual{grid-template-columns:1fr;}
+    .env-stage{min-width:120px;}
+  }
+</style>
+</head>
+<body>
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<nav>
+  <div class="nav-logo">// SAFE PROGRAMMING</div>
+  <div class="nav-pills">
+    <button class="nav-pill" onclick="goTo('hero')">Intro</button>
+    <button class="nav-pill" onclick="goTo('sdlc')">SDLC</button>
+    <button class="nav-pill" onclick="goTo('environments')">Environments</button>
+    <button class="nav-pill" onclick="goTo('testing')">Testing/QA</button>
+    <button class="nav-pill" onclick="goTo('game')">Bug Hunt</button>
+    <button class="nav-pill" onclick="goTo('quiz')">Quiz</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero" id="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-orb orb1"></div>
+  <div class="hero-orb orb2"></div>
+  <div class="hero-orb orb3"></div>
+  <div class="badge">Lesson 01 — Safe Programming</div>
+  <h1>
+    <span>SDLC &</span>
+    <em>Environments</em>
+  </h1>
+  <p class="hero-sub">Master the Software Development Lifecycle, deployment environments, and the art of quality assurance testing.</p>
+  <div class="hero-cta">
+    <button class="btn btn-primary" onclick="goTo('sdlc')">Begin Learning</button>
+    <button class="btn btn-secondary" onclick="goTo('quiz')">Take the Quiz</button>
+  </div>
+  <div class="scroll-indicator">
+    <span>SCROLL</span>
+    <div class="scroll-line"></div>
+  </div>
+</div>
+
+<!-- STATS -->
+<section style="padding:40px 40px;">
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-num" data-target="6">0</div><div class="stat-label">SDLC Phases</div></div>
+    <div class="stat-card"><div class="stat-num" data-target="4">0</div><div class="stat-label">Environments</div></div>
+    <div class="stat-card"><div class="stat-num" data-target="8">0</div><div class="stat-label">Test Types</div></div>
+    <div class="stat-card"><div class="stat-num" data-target="80">0</div><div class="stat-label">% Bugs in QA</div></div>
+  </div>
+</section>
+
+<!-- SDLC -->
+<section id="sdlc">
+  <div class="section-tag">Phase 01</div>
+  <div class="section-title">The SDLC Lifecycle</div>
+  <div class="section-desc">The Software Development Life Cycle is a structured process for planning, creating, testing, and deploying software. Click each phase on the wheel to explore it.</div>
+  <div class="sdlc-container">
+    <div class="sdlc-wheel" id="sdlcWheel">
+      <div class="sdlc-center" onclick="resetPhase()">
+        <div class="big">♻️</div>
+        <div>SDLC</div>
+        <div>CYCLE</div>
+      </div>
+    </div>
+    <div class="sdlc-info" id="sdlcInfo">
+      <h3 style="color:var(--accent)">Click a Phase →</h3>
+      <p>The SDLC is a systematic process that helps teams plan, design, build, test, and deliver high-quality software. Each phase has clear inputs, outputs, and responsibilities.</p>
+      <p style="margin-top:12px;">Following this structure prevents costly mistakes, reduces bugs, and ensures reliable, safe software reaches users.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ENVIRONMENTS -->
+<section id="environments">
+  <div class="section-tag">Phase 02</div>
+  <div class="section-title">Deployment Environments</div>
+  <div class="section-desc">Software travels through multiple environments before reaching users. Each has a specific purpose and access level. Click any stage to explore it.</div>
+  <div class="env-pipeline" id="envPipeline"></div>
+  <div class="env-detail" id="envDetail"></div>
+
+  <div style="margin-top:56px;">
+    <div class="section-tag" style="margin-bottom:8px;">Interactive Exercise</div>
+    <div class="section-title" style="font-size:28px;margin-bottom:8px;">Order the Pipeline</div>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:24px;">Drag the environments into the correct deployment order.</p>
+    <div class="drag-container">
+      <div class="drag-source"><h4>SCRAMBLED ENVIRONMENTS</h4><div id="dragSource"></div></div>
+      <div class="drag-target"><h4>CORRECT ORDER (drag here) →</h4><div id="dragTarget"></div></div>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="checkDragOrder()" style="padding:10px 24px;font-size:11px;">Check Order</button>
+      <button class="btn btn-secondary" onclick="resetDrag()" style="padding:10px 24px;font-size:11px;">Reset</button>
+      <span id="dragMsg" style="font-family:'Space Mono',monospace;font-size:12px;color:var(--muted);"></span>
+    </div>
+  </div>
+</section>
+
+<!-- TESTING -->
+<section id="testing">
+  <div class="section-tag">Phase 03 — QA Deep Dive</div>
+  <div class="section-title">Testing & Quality Assurance</div>
+  <div class="section-desc">Testing is the backbone of safe programming. Different methodologies serve different purposes — learn when and how to apply each one.</div>
+  <div class="testing-tabs" id="testTabs"></div>
+  <div id="testContents"></div>
+
+  <div style="margin-top:60px;">
+    <div class="section-tag" style="margin-bottom:16px;">Quick Reference</div>
+    <table class="compare-table">
+      <thead>
+        <tr><th>Test Type</th><th>Who Runs It</th><th>Code Access</th><th>Scope</th><th>Best For</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Black-Box</strong></td><td>QA Testers</td><td><span class="pill red">None</span></td><td>Functional</td><td>User flows, requirements</td></tr>
+        <tr><td><strong>White-Box</strong></td><td>Developers</td><td><span class="pill green">Full</span></td><td>Structural</td><td>Code paths, logic coverage</td></tr>
+        <tr><td><strong>Gray-Box</strong></td><td>QA / Dev</td><td><span class="pill yellow">Partial</span></td><td>Integration</td><td>API, security testing</td></tr>
+        <tr><td><strong>Unit Testing</strong></td><td>Developer</td><td><span class="pill green">Full</span></td><td>Single function</td><td>Isolated logic correctness</td></tr>
+        <tr><td><strong>Integration</strong></td><td>Dev / QA</td><td><span class="pill yellow">Partial</span></td><td>Modules</td><td>System component interaction</td></tr>
+        <tr><td><strong>System Testing</strong></td><td>QA Team</td><td><span class="pill red">None</span></td><td>Full system</td><td>End-to-end behavior</td></tr>
+        <tr><td><strong>UAT</strong></td><td>End Users</td><td><span class="pill red">None</span></td><td>Business</td><td>Acceptance criteria</td></tr>
+        <tr><td><strong>Regression</strong></td><td>QA / Automated</td><td><span class="pill yellow">Partial</span></td><td>Changed areas</td><td>Prevent feature breakage</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- BUG HUNT GAME -->
+<section id="game">
+  <div class="section-tag">Interactive Game</div>
+  <div class="section-title">🔍 Bug Hunt</div>
+  <div class="section-desc">Put on your white-box tester hat! Read the code carefully and click on lines you think contain bugs. Watch out — false clicks cost you points!</div>
+  <div class="game-container">
+    <div class="game-header">
+      <div style="color:var(--accent);font-weight:700;">code_review.py — White-Box Testing Mode</div>
+      <div class="game-score-badge">
+        <div class="score-item"><span class="s-label">BUGS FOUND</span><span class="s-val" id="bugsFound">0</span></div>
+        <div class="score-item"><span class="s-label">TOTAL BUGS</span><span class="s-val" id="bugsTotal">4</span></div>
+        <div class="score-item"><span class="s-label">SCORE</span><span class="s-val" id="gameScore">0</span></div>
+      </div>
+    </div>
+    <div class="code-editor" id="codeEditor"></div>
+    <div class="game-controls">
+      <span class="game-msg" id="gameMsg">Click on lines that look buggy. +100 per bug, -25 per false alarm.</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary" onclick="revealBugs()" style="padding:8px 20px;font-size:11px;">Reveal All</button>
+        <button class="btn btn-primary" onclick="resetGame()" style="padding:8px 20px;font-size:11px;">New Round</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz" style="max-width:900px;">
+  <div class="section-tag">Knowledge Check</div>
+  <div class="section-title">Test Your Skills</div>
+  <div class="section-desc">8 questions covering SDLC, environments, and testing methodologies. How well do you know safe programming?</div>
+  <div class="quiz-container">
+    <div class="quiz-progress" id="quizProgress"></div>
+    <div id="quizQuestion"></div>
+    <div class="quiz-score" id="quizScore">
+      <div class="score-num" id="finalScore">0/0</div>
+      <div style="font-size:20px;font-weight:700;margin:12px 0;" id="scoreLabel">Quiz Complete!</div>
+      <div style="color:var(--muted);font-size:14px;" id="scoreSub"></div>
+      <button class="btn btn-primary" onclick="restartQuiz()" style="margin-top:24px;">Try Again</button>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Safe Programming — SDLC &amp; Environments &nbsp;|&nbsp; <span>Lesson 01</span></p>
+  <p style="margin-top:8px;">Built for curious developers 🚀</p>
+</footer>
+
+<script>
+// ===== CURSOR =====
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = (e.clientX - 6) + 'px';
+  cursor.style.top = (e.clientY - 6) + 'px';
+  ring.style.left = (e.clientX - 18) + 'px';
+  ring.style.top = (e.clientY - 18) + 'px';
+});
+function goTo(id) { document.getElementById(id).scrollIntoView({behavior:'smooth'}); }
+
+// ===== COUNTERS =====
+const counters = document.querySelectorAll('[data-target]');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if(!e.isIntersecting) return;
+    const el = e.target, target = +el.dataset.target;
+    let cur = 0; const step = target / 40;
+    const t = setInterval(() => {
+      cur = Math.min(cur + step, target);
+      el.textContent = Math.floor(cur) + (el.dataset.target==='80'?'%':'');
+      if(cur>=target) clearInterval(t);
+    }, 30);
+    obs.unobserve(el);
+  });
+},{threshold:0.5});
+counters.forEach(c => obs.observe(c));
+
+// ===== SDLC WHEEL =====
+const sdlcPhases = [
+  {id:'planning',label:'Plan',icon:'📋',color:'#00f5d4',angle:0,
+   title:'1. Planning & Requirements',
+   desc:'The foundation of every successful project. Teams gather requirements from stakeholders, define scope, assess feasibility, and create a realistic project plan.',
+   points:['Define project scope and business goals','Identify stakeholders and end users','Feasibility analysis (technical & financial)','Risk assessment and mitigation planning','Create project timeline and resource plan']},
+  {id:'design',label:'Design',icon:'🎨',color:'#7209b7',angle:60,
+   title:'2. System Design',
+   desc:'Architects and designers translate requirements into technical blueprints — covering system architecture, database design, UI/UX, and technology choices.',
+   points:['System architecture (monolith vs. microservices)','Database schema and data modeling','API contract design (REST, GraphQL)','UI/UX wireframes and prototypes','Technology stack selection']},
+  {id:'code',label:'Code',icon:'💻',color:'#f72585',angle:120,
+   title:'3. Implementation (Coding)',
+   desc:'Developers write production-quality code following established standards, using version control, code reviews, and writing unit tests alongside features.',
+   points:['Write clean, well-documented code','Follow coding standards and style guides','Git branching strategies (GitFlow, trunk-based)','Code reviews and pair programming','Write unit tests alongside features (TDD)']},
+  {id:'testing',label:'Test',icon:'🧪',color:'#ffd60a',angle:180,
+   title:'4. Testing & QA',
+   desc:'QA engineers systematically test the software using multiple methodologies to find bugs, verify functionality, and ensure the product meets all requirements.',
+   points:['Black-box, white-box, and gray-box testing','Unit, integration, and system testing','Performance and load testing','Security and penetration testing','Bug tracking, triage, and resolution']},
+  {id:'deploy',label:'Deploy',icon:'🚀',color:'#4cc9f0',angle:240,
+   title:'5. Deployment',
+   desc:'Tested software moves through environments (dev → QA → staging → production) via automated CI/CD pipelines, with rollback strategies ready.',
+   points:['CI/CD pipeline automation','Staged rollout through environments','Environment configuration management','Feature flags for gradual releases','Monitoring, alerting, and rollback plans']},
+  {id:'maintain',label:'Maintain',icon:'🔧',color:'#06d6a0',angle:300,
+   title:'6. Maintenance & Support',
+   desc:'Post-release, teams monitor performance, fix bugs reported by users, apply security patches, and plan the next iteration — completing the cycle.',
+   points:['Monitor system uptime and performance','Bug fixes and security patches','User feedback collection and analysis','Performance optimization over time','Plan next features — loops back to Phase 1']}
+];
+
+(function buildWheel(){
+  const wheel = document.getElementById('sdlcWheel');
+  const r = 160, cx = 210, cy = 210;
+  const svgEl = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svgEl.setAttribute('width','420');svgEl.setAttribute('height','420');
+  svgEl.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
+  sdlcPhases.forEach(p => {
+    const rad = (p.angle - 90) * Math.PI / 180;
+    const x2 = cx + (r-85)*Math.cos(rad), y2 = cy + (r-85)*Math.sin(rad);
+    const l = document.createElementNS('http://www.w3.org/2000/svg','line');
+    l.setAttribute('x1',cx);l.setAttribute('y1',cy);
+    l.setAttribute('x2',x2);l.setAttribute('y2',y2);
+    l.setAttribute('stroke',p.color);l.setAttribute('stroke-width','1');
+    l.setAttribute('stroke-dasharray','4 4');l.setAttribute('opacity','0.25');
+    svgEl.appendChild(l);
+  });
+  wheel.prepend(svgEl);
+  sdlcPhases.forEach(p => {
+    const rad = (p.angle - 90) * Math.PI / 180;
+    const x = cx + r*Math.cos(rad) - 40, y = cy + r*Math.sin(rad) - 40;
+    const el = document.createElement('div');
+    el.className = 'sdlc-phase';
+    el.id = 'phase-' + p.id;
+    el.style.cssText = `left:${x}px;top:${y}px;background:rgba(0,0,0,0.65);color:${p.color};border-color:${p.color};`;
+    el.innerHTML = `<div>${p.icon}</div><span>${p.label}</span>`;
+    el.onclick = () => showPhase(p);
+    wheel.appendChild(el);
+  });
+})();
+
+function showPhase(p){
+  document.querySelectorAll('.sdlc-phase').forEach(el=>el.classList.remove('active'));
+  document.getElementById('phase-'+p.id).classList.add('active');
+  const info = document.getElementById('sdlcInfo');
+  info.style.borderColor = p.color+'44';
+  info.innerHTML = `
+    <div style="font-family:'Space Mono',monospace;font-size:10px;color:${p.color};margin-bottom:8px;letter-spacing:2px;">
+      PHASE ${sdlcPhases.findIndex(x=>x.id===p.id)+1} OF 6
+    </div>
+    <h3 style="color:${p.color}">${p.icon} ${p.title}</h3>
+    <p>${p.desc}</p>
+    <ul>${p.points.map(pt=>`<li>${pt}</li>`).join('')}</ul>
+  `;
+}
+function resetPhase(){
+  document.querySelectorAll('.sdlc-phase').forEach(el=>el.classList.remove('active'));
+  document.getElementById('sdlcInfo').style.borderColor='';
+  document.getElementById('sdlcInfo').innerHTML=`
+    <h3 style="color:var(--accent)">Click a Phase →</h3>
+    <p>Select any phase on the wheel to learn more about that stage of the SDLC.</p>
+    <p style="margin-top:12px;">The cycle begins with <strong>Planning</strong> and loops back after <strong>Maintenance</strong> — software is never truly "done"!</p>
+  `;
+}
+
+// ===== ENVIRONMENTS =====
+const envData = [
+  {name:'Development',short:'DEV',icon:'👨‍💻',color:'#7209b7',
+   desc:'Where developers write and test code locally. Highly unstable — frequent changes, experimental features, and all debugging tools enabled.',
+   details:[
+     {title:'Purpose',text:'Active feature development'},
+     {title:'Users',text:'Developers only'},
+     {title:'Data',text:'Synthetic / mock data only'},
+     {title:'Stability',text:'Very low — changes constantly'},
+     {title:'Deployments',text:'Multiple times per day'},
+     {title:'Tools',text:'Hot reload, verbose logging, debug mode'}
+   ]},
+  {name:'Testing / QA',short:'QA',icon:'🧪',color:'#f72585',
+   desc:'Dedicated environment for QA engineers to run structured tests against stable builds. Isolated from dev, mirrors production data structure.',
+   details:[
+     {title:'Purpose',text:'Formal QA and structured test execution'},
+     {title:'Users',text:'QA Engineers, Test Managers'},
+     {title:'Data',text:'Anonymized production-like data'},
+     {title:'Stability',text:'Moderate — stable builds only'},
+     {title:'Deployments',text:'After each sprint or milestone'},
+     {title:'Tools',text:'Test runners, bug trackers, perf tools'}
+   ]},
+  {name:'Staging / UAT',short:'STAGE',icon:'🎭',color:'#ffd60a',
+   desc:'An exact mirror of production used for final validation before go-live. Stakeholders and select users do User Acceptance Testing here.',
+   details:[
+     {title:'Purpose',text:'Final validation and UAT'},
+     {title:'Users',text:'Business stakeholders, select end users'},
+     {title:'Data',text:'Production snapshot (anonymized)'},
+     {title:'Stability',text:'High — release candidates only'},
+     {title:'Deployments',text:'Release candidate builds'},
+     {title:'Tools',text:'Full monitoring, performance profiling'}
+   ]},
+  {name:'Production',short:'PROD',icon:'🌐',color:'#00f5d4',
+   desc:'Live environment serving real users. Maximum stability with zero tolerance for downtime. Strict change control and approval gates required.',
+   details:[
+     {title:'Purpose',text:'Serving real end users'},
+     {title:'Users',text:'All customers and the public'},
+     {title:'Data',text:'Real production data'},
+     {title:'Stability',text:'Maximum — zero tolerance for issues'},
+     {title:'Deployments',text:'Planned releases with approval'},
+     {title:'Tools',text:'APM, alerting, auto-scaling, CDN'}
+   ]}
+];
+
+(function buildEnvPipeline(){
+  const pipe = document.getElementById('envPipeline');
+  envData.forEach((env,i) => {
+    const el = document.createElement('div');
+    el.className='env-stage';
+    el.style.background=`linear-gradient(135deg,${env.color}22,${env.color}0a)`;
+    el.innerHTML=`<div class="env-icon">${env.icon}</div><div class="env-name" style="color:${env.color}">${env.name}</div><div class="env-tag">${env.short}</div>`;
+    el.onclick=()=>showEnv(env,el);
+    pipe.appendChild(el);
+  });
+})();
+
+function showEnv(env,el){
+  document.querySelectorAll('.env-stage').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  const det=document.getElementById('envDetail');
+  det.classList.add('show');
+  det.innerHTML=`
+    <div style="color:${env.color};font-family:'Space Mono',monospace;font-size:11px;margin-bottom:8px;letter-spacing:2px;">${env.short} ENVIRONMENT</div>
+    <h3 style="font-size:22px;margin-bottom:8px;">${env.icon} ${env.name}</h3>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:0;">${env.desc}</p>
+    <div class="env-detail-grid">
+      ${env.details.map(d=>`<div class="env-detail-item"><h4 style="color:${env.color}">${d.title}</h4><p>${d.text}</p></div>`).join('')}
+    </div>
+  `;
+}
+
+// ===== DRAG & DROP =====
+const correctOrder=['Development','Testing / QA','Staging / UAT','Production'];
+let shuffled=[...correctOrder].sort(()=>Math.random()-0.5);
+let draggedItem=null;
+
+function buildDrag(){
+  const src=document.getElementById('dragSource');
+  const tgt=document.getElementById('dragTarget');
+  src.innerHTML=''; tgt.innerHTML='';
+  shuffled.forEach(name=>{
+    const env=envData.find(e=>e.name===name);
+    const el=document.createElement('div');
+    el.className='drag-item'; el.draggable=true; el.dataset.name=name;
+    el.innerHTML=`${env.icon} ${name}`;
+    el.addEventListener('dragstart',()=>{draggedItem=el;el.classList.add('dragging');});
+    el.addEventListener('dragend',()=>{el.classList.remove('dragging');draggedItem=null;});
+    src.appendChild(el);
+  });
+  for(let i=0;i<4;i++){
+    const slot=document.createElement('div');
+    slot.className='drag-slot'; slot.dataset.pos=i;
+    slot.innerHTML=`<span style="color:var(--muted);font-family:'Space Mono',monospace;font-size:10px;">SLOT ${i+1} — Drop here</span>`;
+    slot.addEventListener('dragover',e=>{e.preventDefault();slot.classList.add('over');});
+    slot.addEventListener('dragleave',()=>slot.classList.remove('over'));
+    slot.addEventListener('drop',e=>{
+      e.preventDefault(); slot.classList.remove('over');
+      if(draggedItem){
+        slot.innerHTML=draggedItem.innerHTML;
+        slot.dataset.value=draggedItem.dataset.name;
+        draggedItem.remove(); draggedItem=null;
+      }
+    });
+    tgt.appendChild(slot);
+  }
+}
+buildDrag();
+
+function checkDragOrder(){
+  const slots=document.querySelectorAll('.drag-slot');
+  let correct=0;
+  slots.forEach((slot,i)=>{
+    slot.classList.remove('correct','wrong');
+    if(slot.dataset.value===correctOrder[i]){slot.classList.add('correct');correct++;}
+    else if(slot.dataset.value) slot.classList.add('wrong');
+  });
+  const msg=document.getElementById('dragMsg');
+  msg.textContent=correct===4?'🎉 Perfect! You know the pipeline!':correct+'/4 correct — try again!';
+  msg.style.color=correct===4?'var(--accent)':'var(--accent2)';
+}
+function resetDrag(){
+  shuffled=[...correctOrder].sort(()=>Math.random()-0.5);
+  buildDrag();
+  document.getElementById('dragMsg').textContent='';
+}
+
+// ===== TESTING TABS =====
+const testTypes=[
+  {id:'blackbox',label:'⬛ Black-Box',color:'#cccccc',title:'Black-Box Testing',
+   desc:'The tester has <strong>no knowledge of the internal code</strong>. They treat the software as an opaque "black box" and test purely based on inputs and expected outputs — just like a real user would.',
+   leftTitle:'What the Tester Sees',leftIcon:'⬛',boxCls:'black',
+   leftLines:[
+     {t:'def calculate_tax(income):',c:'hidden'},
+     {t:'    # Internal logic hidden',c:'hidden'},
+     {t:'    if income < 50000:',c:'hidden'},
+     {t:'        return income * 0.20',c:'hidden'},
+     {t:'    return income * 0.30',c:'hidden'},
+   ],
+   rightHTML:`
+     <h4 style="font-size:16px;margin-bottom:16px;">Key Techniques</h4>
+     <div class="cards-grid">
+       <div class="card"><div class="card-icon">📋</div><div class="card-title">Equivalence Partitioning</div><div class="card-desc">Divide inputs into groups expected to behave the same. Test one value per group.</div></div>
+       <div class="card"><div class="card-icon">📐</div><div class="card-title">Boundary Value Analysis</div><div class="card-desc">Test the edges of input ranges — 0, max, min, max+1. Bugs love boundaries.</div></div>
+       <div class="card"><div class="card-icon">📊</div><div class="card-title">Decision Table Testing</div><div class="card-desc">Map every combination of conditions to expected outputs in a structured table.</div></div>
+       <div class="card"><div class="card-icon">🔄</div><div class="card-title">State Transition Testing</div><div class="card-desc">Verify behavior as system moves between states (e.g. logged out → logged in).</div></div>
+     </div>
+     <div style="margin-top:16px;padding:16px;background:rgba(0,245,212,0.05);border-radius:6px;border:1px solid rgba(0,245,212,0.15);">
+       <strong style="font-size:12px;font-family:'Space Mono',monospace;color:var(--accent);">✅ BEST FOR:</strong>
+       <p style="margin-top:6px;font-size:13px;color:var(--muted);line-height:1.7;">Functional testing from the user's perspective. Acceptance testing. Finding requirement gaps. Testing without needing code access.</p>
+     </div>
+   `},
+  {id:'whitebox',label:'⬜ White-Box',color:'#00f5d4',title:'White-Box Testing',
+   desc:'The tester has <strong>full access to the source code</strong>. Tests are designed to exercise specific code paths, branches, loops, and conditions. Also called "glass-box" or "structural" testing.',
+   leftTitle:'Full Code Visibility',leftIcon:'⬜',boxCls:'white',
+   leftLines:[
+     {t:'def calculate_tax(income):',c:'visible'},
+     {t:'  if income < 50000:   ← TEST PATH A',c:'visible'},
+     {t:'    return income * 0.20',c:'visible'},
+     {t:'  else:   ← TEST PATH B',c:'visible'},
+     {t:'    return income * 0.30',c:'visible'},
+   ],
+   rightHTML:`
+     <h4 style="font-size:16px;margin-bottom:16px;">Coverage Metrics</h4>
+     <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px;">
+       ${[['Statement Coverage',85],['Branch Coverage',72],['Path Coverage',60],['Condition Coverage',90]].map(([label,val])=>`
+         <div>
+           <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;font-family:'Space Mono',monospace;"><span>${label}</span><span style="color:var(--accent)">${val}%</span></div>
+           <div style="height:6px;background:rgba(255,255,255,0.06);border-radius:3px;"><div style="height:100%;width:${val}%;background:linear-gradient(90deg,var(--accent),var(--accent4));border-radius:3px;"></div></div>
+         </div>
+       `).join('')}
+     </div>
+     <div style="padding:16px;background:rgba(0,245,212,0.05);border-radius:6px;border:1px solid rgba(0,245,212,0.15);">
+       <strong style="font-size:12px;font-family:'Space Mono',monospace;color:var(--accent);">✅ BEST FOR:</strong>
+       <p style="margin-top:6px;font-size:13px;color:var(--muted);line-height:1.7;">Code logic verification. Finding dead code. Security vulnerabilities and injection flaws. Optimizing code paths. Complete structural coverage.</p>
+     </div>
+   `},
+  {id:'graybox',label:'🩶 Gray-Box',color:'#aaaaaa',title:'Gray-Box Testing',
+   desc:'A hybrid approach — testers have <strong>partial knowledge</strong> of the system. They know the high-level architecture (database schemas, API contracts) but not the internal implementation details.',
+   leftTitle:'Partial Visibility',leftIcon:'🩶',boxCls:'gray',
+   leftLines:[
+     {t:'API: POST /calculate/tax',c:'visible'},
+     {t:'Body: { "income": 75000 }',c:'visible'},
+     {t:'Expected: { "tax": 22500 }',c:'visible'},
+     {t:'Internal logic:',c:'hidden'},
+     {t:'  // Implementation hidden',c:'hidden'},
+   ],
+   rightHTML:`
+     <h4 style="font-size:16px;margin-bottom:16px;">Ideal Use Cases</h4>
+     <div class="cards-grid">
+       <div class="card"><div class="card-icon">🔗</div><div class="card-title">Integration Testing</div><div class="card-desc">Testing interactions between components using known interface contracts.</div></div>
+       <div class="card"><div class="card-icon">🔒</div><div class="card-title">Security / Pen Testing</div><div class="card-desc">Architecture knowledge helps target likely vulnerabilities and attack surfaces.</div></div>
+       <div class="card"><div class="card-icon">🌐</div><div class="card-title">API Testing</div><div class="card-desc">Testers know endpoints and schemas but not internal code — perfect gray-box.</div></div>
+       <div class="card"><div class="card-icon">⚡</div><div class="card-title">Performance Testing</div><div class="card-desc">Knowledge of architecture helps identify bottlenecks to test under load.</div></div>
+     </div>
+   `},
+  {id:'unit',label:'🔬 Unit',color:'#82aaff',title:'Unit Testing',
+   desc:'Tests the <strong>smallest testable pieces</strong> of code (individual functions, methods) in complete isolation. Developers write these alongside code using frameworks like Jest, PyTest, or JUnit.',
+   leftTitle:'Isolated Test Example',leftIcon:'🔬',boxCls:'white',
+   leftLines:[
+     {t:'def test_calculate_tax():',c:'visible'},
+     {t:'  # Test low income bracket',c:'visible'},
+     {t:'  assert calculate_tax(40000)==8000',c:'visible'},
+     {t:'  # Test high income bracket',c:'visible'},
+     {t:'  assert calculate_tax(75000)==22500',c:'visible'},
+   ],
+   rightHTML:`
+     <h4 style="font-size:16px;margin-bottom:16px;">The Testing Pyramid</h4>
+     <div style="text-align:center;padding:20px;">
+       <div style="max-width:280px;margin:0 auto;">
+         ${[['E2E Tests','60%','var(--accent2)','Slow & expensive — few'],['Integration Tests','80%','var(--accent3)','Moderate speed — some'],['Unit Tests','100%','var(--accent)','Fast & cheap — many!']].map(([l,w,c,tip])=>`
+           <div style="width:${w};margin:0 auto 6px;padding:12px;background:${c}22;border:1px solid ${c};border-radius:4px;font-size:12px;">
+             <strong>${l}</strong><br><span style="font-size:10px;color:var(--muted)">${tip}</span>
+           </div>
+         `).join('')}
+       </div>
+     </div>
+     <div style="padding:16px;background:rgba(130,170,255,0.08);border-radius:6px;border:1px solid rgba(130,170,255,0.2);margin-top:8px;">
+       <p style="font-size:13px;color:var(--text);line-height:1.7;"><strong>Rule of thumb:</strong> Most tests (70%+) should be fast unit tests. They run in milliseconds and pinpoint exactly where a bug lives. Fewer integration and E2E tests — they're slow and fragile.</p>
+     </div>
+   `},
+  {id:'regression',label:'♻️ Regression',color:'#f78c6c',title:'Regression Testing',
+   desc:'Ensures that <strong>new code changes don\'t break existing functionality</strong>. After every update, previously passing tests are re-run automatically in CI/CD pipelines.',
+   leftTitle:'CI/CD Output',leftIcon:'♻️',boxCls:'black',
+   leftLines:[
+     {t:'[✅] test_login_flow ......... PASS',c:'visible'},
+     {t:'[✅] test_payment ........... PASS',c:'visible'},
+     {t:'[❌] test_cart_total ........ FAIL ← REGRESSION',c:'err-line'},
+     {t:'[✅] test_user_profile ...... PASS',c:'visible'},
+     {t:'[✅] test_search ............ PASS',c:'visible'},
+   ],
+   rightHTML:`
+     <h4 style="font-size:16px;margin-bottom:16px;">CI/CD Automation Example</h4>
+     <div style="font-family:'JetBrains Mono',monospace;font-size:12px;background:#070b14;padding:20px;border-radius:6px;line-height:2;margin-bottom:16px;">
+       <div style="color:var(--muted)"># .github/workflows/ci.yml</div>
+       <div><span style="color:#c792ea">on</span>: <span style="color:#c3e88d">pull_request</span></div>
+       <div><span style="color:#c792ea">jobs</span>:</div>
+       <div>&nbsp;&nbsp;<span style="color:#82aaff">regression-suite</span>:</div>
+       <div>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#c792ea">steps</span>:</div>
+       <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span style="color:#c3e88d">run</span>: pytest --tb=short -v</div>
+       <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span style="color:#c3e88d">run</span>: npm test -- --coverage</div>
+       <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span style="color:#c3e88d">if-fails</span>: block-merge ❌</div>
+     </div>
+     <div style="padding:16px;background:rgba(247,140,108,0.08);border-radius:6px;border:1px solid rgba(247,140,108,0.2);">
+       <p style="font-size:13px;color:var(--text);line-height:1.7;">Every pull request triggers the full regression suite. If any test fails, the merge is <strong>blocked automatically</strong> — protecting the main branch and production from regressions.</p>
+     </div>
+   `}
+];
+
+(function buildTestTabs(){
+  const tabs=document.getElementById('testTabs');
+  const contents=document.getElementById('testContents');
+  testTypes.forEach((t,i)=>{
+    const tab=document.createElement('button');
+    tab.className='test-tab'+(i===0?' active':'');
+    tab.textContent=t.label;
+    tab.onclick=()=>{
+      document.querySelectorAll('.test-tab').forEach(el=>el.classList.remove('active'));
+      document.querySelectorAll('.test-content').forEach(el=>el.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('tc-'+t.id).classList.add('active');
+    };
+    tabs.appendChild(tab);
+
+    const div=document.createElement('div');
+    div.className='test-content'+(i===0?' active':'');
+    div.id='tc-'+t.id;
+    div.innerHTML=`
+      <div style="margin-bottom:24px;">
+        <h3 style="font-size:24px;margin-bottom:8px;color:${t.color}">${t.title}</h3>
+        <p style="color:var(--muted);font-size:15px;line-height:1.7;">${t.desc}</p>
+      </div>
+      <div class="test-visual">
+        <div class="box-diagram ${t.boxCls}">
+          <div style="font-family:'Space Mono',monospace;font-size:10px;opacity:0.7;align-self:flex-start;">${t.leftTitle}</div>
+          <div style="font-size:64px;filter:drop-shadow(0 0 20px ${t.color})">${t.leftIcon}</div>
+          <div class="box-window">${t.leftLines.map(l=>`<div class="code-line ${l.c}">${l.t}</div>`).join('')}</div>
+        </div>
+        <div>${t.rightHTML}</div>
+      </div>
+    `;
+    contents.appendChild(div);
+  });
+})();
+
+// ===== BUG HUNT GAME =====
+const gameLines=[
+  {html:`<span class="kw">def</span> <span class="fn">calculate_discount</span>(price, percentage):`,bug:false},
+  {html:`&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">if</span> percentage <span class="op">&gt;</span> <span class="num">100</span>:`,bug:false},
+  {html:`&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">return</span> <span class="num">0</span>  <span class="cm"># Invalid percentage</span>`,bug:false},
+  {html:`&nbsp;&nbsp;&nbsp;&nbsp;discount <span class="op">=</span> price <span class="op">*</span> percentage <span class="op">/</span> <span class="num">100</span>`,bug:false},
+  {html:`&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">return</span> price <span class="op">+</span> discount  <span class="cm"># apply to order</span>`,bug:true,explain:'BUG: Should be `price - discount`. Adding the discount increases the price instead of reducing it!'},
+  {html:``,bug:false},
+  {html:`<span class="kw">def</span> <span class="fn">get_user_age</span>(birth_year):`,bug:false},
+  {html:`&nbsp;&nbsp;&nbsp;&nbsp;current_year <span class="op">=</span> <span class="num">2024</span>  <span class="cm"># get current year</span>`,bug:true,explain:'BUG: Hardcoded year 2024 will give wrong results in future years. Use `datetime.now().year` instead.'},
+  {html:`&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">return</span> current_year <span class="op">-</span> birth_year`,bug:false},
+  {html:``,bug:false},
+  {html:`<span class="kw">def</span> <span class="fn">safe_divide</span>(a, b):`,bug:false},
+  {html:`&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">return</span> a <span class="op">/</span> b  <span class="cm"># divide the values</span>`,bug:true,explain:'BUG: No division-by-zero check! If b=0, this raises ZeroDivisionError and crashes the program.'},
+  {html:``,bug:false},
+  {html:`items <span class="op">=</span> [<span class="str">"apple"</span>, <span class="str">"banana"</span>, <span class="str">"cherry"</span>]`,bug:false},
+  {html:`<span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">1</span>, <span class="fn">len</span>(items)):  <span class="cm"># iterate items</span>`,bug:true,explain:'BUG: range(1, len(items)) skips "apple" at index 0. Should be range(len(items)) to start from 0.'},
+  {html:`&nbsp;&nbsp;&nbsp;&nbsp;<span class="fn">print</span>(items[i])`,bug:false},
+];
+
+let gameState={found:0,score:0,revealed:false,clicked:new Set()};
+
+function buildGame(){
+  const editor=document.getElementById('codeEditor');
+  gameState={found:0,score:0,revealed:false,clicked:new Set()};
+  document.getElementById('bugsFound').textContent='0';
+  document.getElementById('gameScore').textContent='0';
+  document.getElementById('bugsTotal').textContent=gameLines.filter(l=>l.bug).length;
+  const msg=document.getElementById('gameMsg');
+  msg.textContent='Click on lines that look buggy. +100 per bug found, -25 per false alarm!';
+  msg.className='game-msg';
+  editor.innerHTML=gameLines.map((line,i)=>`
+    <div class="code-row${line.bug?' bug-line':''}" data-idx="${i}" onclick="clickLine(${i})">
+      <span class="code-line-num">${String(i+1).padStart(2,'0')}</span>
+      <span>${line.html||'&nbsp;'}</span>
+    </div>
+  `).join('');
+}
+
+function clickLine(idx){
+  if(gameState.revealed) return;
+  const row=document.querySelector(`.code-row[data-idx="${idx}"]`);
+  if(!row || gameState.clicked.has(idx)) return;
+  const line=gameLines[idx];
+  if(!line.html) return;
+  gameState.clicked.add(idx);
+  const msg=document.getElementById('gameMsg');
+  if(line.bug){
+    row.classList.remove('bug-line'); row.classList.add('found');
+    gameState.found++; gameState.score+=100;
+    document.getElementById('bugsFound').textContent=gameState.found;
+    document.getElementById('gameScore').textContent=gameState.score;
+    msg.textContent='✅ ' + line.explain;
+    msg.className='game-msg success';
+    const total=gameLines.filter(l=>l.bug).length;
+    if(gameState.found===total){
+      setTimeout(()=>{msg.textContent='🏆 All '+total+' bugs found! Master debugger! Final score: '+gameState.score;},800);
+    }
+  } else {
+    row.classList.add('false-alarm');
+    gameState.score=Math.max(0,gameState.score-25);
+    document.getElementById('gameScore').textContent=gameState.score;
+    msg.textContent='❌ False alarm — that line is clean. -25 points.';
+    msg.className='game-msg error';
+    setTimeout(()=>{row.classList.remove('false-alarm');gameState.clicked.delete(idx);},1500);
+  }
+}
+
+function revealBugs(){
+  gameState.revealed=true;
+  document.querySelectorAll('.code-row.bug-line').forEach(r=>{r.classList.remove('bug-line');r.classList.add('found');});
+  const msg=document.getElementById('gameMsg');
+  msg.textContent='All bugs revealed. Study them, then start a new round!';
+  msg.className='game-msg';
+}
+function resetGame(){ buildGame(); }
+buildGame();
+
+// ===== QUIZ =====
+const questions=[
+  {q:'Which SDLC phase immediately follows the Design phase?',hint:'Blueprints are done — what comes next?',
+   opts:['Testing','Deployment','Implementation (Coding)','Maintenance'],answer:2,
+   explain:'After Design, developers enter Implementation (Coding) — writing the actual code based on the design blueprints and architecture documents.'},
+  {q:'In Black-Box testing, what does the tester know about the system?',hint:'Think about the "black box" metaphor...',
+   opts:['Full source code access','Internal architecture only','Inputs and expected outputs only','Database schema only'],answer:2,
+   explain:'Black-Box testing treats the system as opaque. The tester knows only what inputs go in and what outputs are expected — no code knowledge required.'},
+  {q:'Which environment should NEVER contain real customer data?',hint:'Which environment is the least secure and most unstable?',
+   opts:['Production','Staging / UAT','QA / Testing','Development'],answer:3,
+   explain:'Development environments use only synthetic/mock data. Real customer data in dev is a serious security risk — it\'s the least secure environment and changes constantly.'},
+  {q:'White-Box testing is also known as...',hint:'Think about what you can see through...',
+   opts:['Monkey testing','Smoke testing','Glass-box or clear-box testing','Black-box testing'],answer:2,
+   explain:'White-Box testing is called "glass-box" or "clear-box" testing because the internal code structure is transparent and fully visible to the tester.'},
+  {q:'What is the PRIMARY purpose of Regression Testing?',hint:'Think about what happens after you make code changes...',
+   opts:['Test brand new features','Ensure new changes don\'t break existing features','Find security vulnerabilities','Measure system performance'],answer:1,
+   explain:'Regression Testing re-runs existing tests after code changes to ensure previously working features haven\'t been broken (regressed) by the new update.'},
+  {q:'In the Testing Pyramid, which type should you have the MOST of?',hint:'Fast, isolated, and run in milliseconds...',
+   opts:['End-to-End (E2E) Tests','Integration Tests','Unit Tests','Acceptance Tests'],answer:2,
+   explain:'Unit tests form the base of the Testing Pyramid. They\'re fast, cheap, and precise. You should have far more unit tests than integration or E2E tests.'},
+  {q:'UAT stands for...',hint:'Think about who validates software before go-live...',
+   opts:['Universal Application Test','User Acceptance Testing','Unified Automation Test','Unit Acceptance Test'],answer:1,
+   explain:'UAT — User Acceptance Testing — is done by end users or business stakeholders in Staging to validate the software meets their real-world requirements.'},
+  {q:'Gray-Box testing is MOST suitable for...',hint:'Partial code knowledge, known APIs...',
+   opts:['Testing individual isolated functions','Full source code analysis only','API and integration testing','UI-only visual testing'],answer:2,
+   explain:'Gray-Box is ideal for API and integration testing — testers know the interface contracts (endpoints, schemas) but not the internal implementation details.'}
+];
+
+let currentQ=0, quizAnswers=[], answered=false;
+
+function buildProgress(){
+  document.getElementById('quizProgress').innerHTML=questions.map((_,i)=>
+    `<div class="quiz-dot ${i<currentQ?'done':i===currentQ?'current':''}"></div>`
+  ).join('');
+}
+
+function showQuestion(){
+  if(currentQ>=questions.length){showScore();return;}
+  answered=false; buildProgress();
+  const q=questions[currentQ];
+  const L=['A','B','C','D'];
+  document.getElementById('quizQuestion').innerHTML=`
+    <div class="quiz-q">
+      <div style="font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);margin-bottom:12px;">QUESTION ${currentQ+1} OF ${questions.length}</div>
+      <h3>${q.q}</h3>
+      <div class="hint">💡 ${q.hint}</div>
+      <div class="quiz-options">
+        ${q.opts.map((opt,i)=>`<button class="quiz-opt" onclick="answerQ(${i})"><span class="quiz-opt-letter">${L[i]}</span>${opt}</button>`).join('')}
+      </div>
+      <div class="quiz-feedback" id="qFeedback"></div>
+    </div>
+    <div class="quiz-nav">
+      <button class="btn btn-primary" onclick="nextQ()" id="nextBtn" style="display:none;padding:10px 28px;font-size:11px;">
+        ${currentQ<questions.length-1?'Next Question →':'See Results 🏆'}
+      </button>
+    </div>
+  `;
+}
+
+function answerQ(idx){
+  if(answered) return; answered=true;
+  const q=questions[currentQ];
+  const opts=document.querySelectorAll('.quiz-opt');
+  opts.forEach((opt,i)=>{
+    opt.classList.add('disabled');
+    if(i===q.answer) opt.classList.add('correct');
+    else if(i===idx&&i!==q.answer) opt.classList.add('wrong');
+  });
+  quizAnswers.push(idx===q.answer);
+  const fb=document.getElementById('qFeedback');
+  fb.textContent=(idx===q.answer?'✅ Correct! ':'❌ Not quite. ')+q.explain;
+  fb.className='quiz-feedback show '+(idx===q.answer?'good':'bad');
+  document.getElementById('nextBtn').style.display='block';
+}
+
+function nextQ(){currentQ++;showQuestion();}
+
+function showScore(){
+  document.getElementById('quizQuestion').style.display='none';
+  document.getElementById('quizProgress').style.display='none';
+  const correct=quizAnswers.filter(Boolean).length;
+  const pct=Math.round(correct/questions.length*100);
+  document.getElementById('finalScore').textContent=correct+'/'+questions.length;
+  document.getElementById('scoreLabel').textContent=pct>=88?'🏆 Expert! You\'ve mastered Safe Programming!':pct>=62?'👍 Solid! Review the weaker topics and try again.':'📚 Keep studying — you\'re on your way!';
+  document.getElementById('scoreSub').textContent='Score: '+pct+'% — '+questions.length+' questions, '+correct+' correct, '+(questions.length-correct)+' to review.';
+  document.getElementById('quizScore').classList.add('show');
+}
+
+function restartQuiz(){
+  currentQ=0;quizAnswers=[];answered=false;
+  document.getElementById('quizQuestion').style.display='block';
+  document.getElementById('quizProgress').style.display='flex';
+  document.getElementById('quizScore').classList.remove('show');
+  showQuestion();
+}
+showQuestion();
+</script>
+</body>
+</html>
